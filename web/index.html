@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>小育 · 新手爸妈育儿助手</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #f5f7fa;
+    color: #333;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    background: linear-gradient(135deg, #ff9a6b 0%, #ff6b9d 100%);
+    color: #fff;
+    padding: 14px 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.08);
+  }
+  header h1 { font-size: 18px; font-weight: 600; }
+  header p  { font-size: 12px; opacity: .9; margin-top: 2px; }
+
+  main {
+    flex: 1;
+    display: flex;
+    max-width: 1200px;
+    width: 100%;
+    margin: 0 auto;
+    gap: 16px;
+    padding: 16px;
+  }
+
+  .chat-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.06);
+    overflow: hidden;
+  }
+  .messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    min-height: 300px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .msg {
+    max-width: 85%;
+    padding: 10px 14px;
+    border-radius: 14px;
+    line-height: 1.6;
+    font-size: 14px;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .msg.user   { background: #e8f4fd; align-self: flex-end; border-bottom-right-radius: 4px; }
+  .msg.bot    { background: #fff; border: 1px solid #e8e8e8; align-self: flex-start; border-bottom-left-radius: 4px; }
+  .msg.safety { background: #fff3cd; border-color: #ffc107; color: #856404; }
+  .msg.refuse { background: #f8d7da; border-color: #f5c6cb; color: #721c24; }
+  .typing::after { content: '▍'; animation: blink 1s infinite; }
+  @keyframes blink { 0%,50%{opacity:1} 51%,100%{opacity:0} }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chip {
+    background: #fff4e6; border: 1px solid #ffb088; color: #d4571c;
+    font-size: 11px; padding: 3px 8px; border-radius: 10px; cursor: default;
+  }
+  .chip .score { opacity: .6; margin-left: 4px; }
+
+  .safety-bar {
+    background: #fff3cd; color: #856404; padding: 6px 10px; font-size: 12px;
+    border-top: 1px solid #ffc107; display: flex; justify-content: space-between;
+  }
+
+  .input-bar {
+    display: flex; gap: 8px; padding: 12px; border-top: 1px solid #eee;
+    background: #fafbfc;
+  }
+  textarea {
+    flex: 1; resize: none; padding: 10px 12px; border: 1px solid #ddd;
+    border-radius: 10px; font-family: inherit; font-size: 14px;
+    min-height: 42px; max-height: 120px; line-height: 1.5;
+  }
+  textarea:focus { outline: none; border-color: #ff9a6b; }
+  button.send {
+    padding: 0 20px; border: none; border-radius: 10px;
+    background: linear-gradient(135deg, #ff9a6b, #ff6b9d); color: #fff;
+    font-size: 14px; font-weight: 500; cursor: pointer; min-width: 72px;
+    transition: opacity .2s;
+  }
+  button.send:disabled { opacity: .5; cursor: not-allowed; }
+
+  /* ====== 记忆侧栏 ====== */
+  .mem-panel {
+    width: 260px; flex-shrink: 0;
+    background: #fff; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,.06);
+    padding: 14px; height: fit-content;
+    position: sticky; top: 16px;
+  }
+  .mem-panel h2 { font-size: 14px; margin-bottom: 8px; color: #333; }
+  .mem-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .mem-row label { font-size: 13px; color: #666; display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .mem-list { display: flex; flex-direction: column; gap: 6px; }
+  .mem-item {
+    font-size: 12px; padding: 6px 8px; border-radius: 6px;
+    line-height: 1.5; border-left: 3px solid;
+  }
+  .mem-item.fact       { background: #e3f2fd; border-color: #2196f3; color: #0d47a1; }
+  .mem-item.preference { background: #fce4ec; border-color: #e91e63; color: #880e4f; }
+  .mem-item.event      { background: #e8f5e9; border-color: #4caf50; color: #1b5e20; }
+  .mem-empty { font-size: 12px; color: #aaa; font-style: italic; padding: 8px; text-align: center; }
+  .mem-clear { font-size: 12px; color: #e91e63; cursor: pointer; background: none; border: none; padding: 0; }
+
+  @media (max-width: 720px) {
+    main { flex-direction: column; padding: 10px; }
+    .mem-panel { width: 100%; position: static; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>小育 👶 · 新手爸妈育儿助手</h1>
+    <p>权威育儿知识（W2 50 chunks）· 安全红线 · 长期记忆</p>
+  </header>
+
+  <main>
+    <section class="chat-area">
+      <div class="messages" ref="msgbox">
+        <div class="msg bot">你好呀！我是小育 👶，专注新手爸妈的育儿助手，有 50 篇权威育儿资料作为后盾。辅食、睡眠、月龄发育、紧急情况都可以问我～</div>
+      </div>
+      <div v-if="currentSafety" class="safety-bar">
+        <span>⚠️ 安全红线：{{ currentSafety.safetyText }}</span>
+        <span v-if="currentSafety.matchedKeywords" style="opacity:.7">关键词：{{ currentSafety.matchedKeywords.join(', ') }}</span>
+      </div>
+      <div class="input-bar">
+        <textarea
+          v-model="input"
+          placeholder="试试：宝宝几个月可以加蛋黄？ / 我家宝宝叫豆豆 / 我喜欢母乳喂养"
+          @keydown.enter.exact.prevent="send"
+          rows="1"></textarea>
+        <button class="send" :disabled="loading || !input.trim()" @click="send">发送</button>
+      </div>
+    </section>
+
+    <aside class="mem-panel">
+      <h2>🧠 我的记忆</h2>
+      <div class="mem-row">
+        <label><input type="checkbox" v-model="useMemory" /> 启用记忆</label>
+        <button class="mem-clear" @click="clearMemory" v-if="memAll.length">清空</button>
+      </div>
+
+      <div class="mem-list" v-if="memAll.length">
+        <div v-for="m in memAll" :key="m.id" class="mem-item" :class="m.type.toLowerCase()">
+          <b style="font-size:10px">{{ m.type === 'FACT' ? '事实' : m.type === 'PREFERENCE' ? '偏好' : '事件' }}</b><br>
+          {{ m.content }}
+        </div>
+      </div>
+      <div v-else class="mem-empty">还没有记忆，试试告诉我一些关于你的事～</div>
+    </aside>
+  </main>
+</div>
+
+<script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+<script>
+  const { createApp, ref, computed, nextTick } = Vue;
+  createApp({
+    setup() {
+      const input = ref("");
+      const loading = ref(false);
+      const useMemory = ref(true);
+      const messages = ref([
+        { role: "bot", text: "你好呀！我是小育 👶，专注新手爸妈的育儿助手，有 50 篇权威育儿资料作为后盾。辅食、睡眠、月龄发育、紧急情况都可以问我～" }
+      ]);
+      const memAll = ref([]);
+      const currentSafety = ref(null);
+      const msgbox = ref(null);
+
+      const memByType = computed(() => ({
+        FACT: memAll.value.filter(m => m.type === "FACT"),
+        PREFERENCE: memAll.value.filter(m => m.type === "PREFERENCE"),
+        EVENT: memAll.value.filter(m => m.type === "EVENT"),
+      }));
+
+      async function send() {
+        const q = input.value.trim();
+        if (!q || loading.value) return;
+        messages.value.push({ role: "user", text: q });
+        input.value = "";
+        loading.value = true;
+        scrollToBottom();
+
+        const botMsg = { role: "bot", text: "", class: "", chips: [] };
+        messages.value.push(botMsg);
+
+        try {
+          const resp = await fetch("/api/chat/stream", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ query: q, sessionId: "web-" + Date.now().toString(36), useMemory: useMemory.value })
+          });
+          const reader = resp.body.getReader();
+          const decoder = new TextDecoder("utf-8");
+          let buffer = "";
+          let safety = null;
+
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const parts = buffer.split("\n\n");
+            buffer = parts.pop() || "";
+
+            for (const part of parts) {
+              const lines = part.split("\n").filter(Boolean);
+              let evt = "message", data = "{}";
+              for (const l of lines) {
+                if (l.startsWith("event:")) evt = l.slice(6).trim();
+                else if (l.startsWith("data:")) data = l.slice(5).trim();
+              }
+              let payload; try { payload = JSON.parse(data); } catch { continue; }
+
+              if (evt === "meta") {
+                if (payload.safety) {
+                  safety = payload;
+                  botMsg.class = "safety";
+                  currentSafety.value = { safetyText: payload.safetyText || SAFETY_TEXTS[payload.safetyKind], matchedKeywords: payload.matchedKeywords };
+                }
+                if (payload.sources && payload.sources.length) {
+                  botMsg.chips = payload.sources.map(s => ({
+                    heading: s.heading, score: s.score
+                  }));
+                }
+              } else if (evt === "message") {
+                if (payload.delta) {
+                  botMsg.text += payload.delta;
+                  botMsg.class = safety ? "safety" : (payload.refused ? "refuse" : "");
+                  scrollToBottom();
+                }
+              } else if (evt === "done") {
+                if (payload.verdict === "REFUSE" && !safety && !botMsg.chips.length) {
+                  botMsg.class = "refuse";
+                }
+                if (payload.safety) {
+                  currentSafety.value = null;
+                }
+              }
+            }
+          }
+        } catch (e) {
+          botMsg.text += "\n[网络错误：" + e.message + "]";
+          botMsg.class = "refuse";
+        } finally {
+          loading.value = false;
+          refreshMemory();
+        }
+      }
+
+      async function refreshMemory() {
+        try {
+          const resp = await fetch("/api/memory/web");
+          const j = await resp.json();
+          memAll.value = j.entries || [];
+        } catch { /* 忽略 */ }
+      }
+
+      async function clearMemory() {
+        try {
+          await fetch("/api/memory/web", { method: "DELETE" });
+          memAll.value = [];
+          messages.value.push({ role: "bot", text: "好的，我的长期记忆已经清空啦～" });
+        } catch { /* 忽略 */ }
+      }
+
+      function scrollToBottom() {
+        nextTick(() => {
+          const el = document.querySelector(".messages");
+          if (el) el.scrollTop = el.scrollHeight;
+        });
+      }
+
+      refreshMemory();
+      return { input, loading, useMemory, messages, memAll, memByType, currentSafety, msgbox, send, clearMemory };
+    }
+  }).mount("#app");
+</script>
+</body>
+</html>

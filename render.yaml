@@ -1,0 +1,27 @@
+# render.yaml —— Render Blueprint 部署配置
+# 使用方式：GitHub 创建仓库 → push W6 完整工程 → Render Dashboard 选 "Blueprint Deploy" 或从 GitHub 仓库 Connect
+# Render 会自动识别此文件，按下面配置 build + start
+
+services:
+  - type: web
+    name: xiaoban-w6-陈佳虹-250200192
+    runtime: node
+    region: singapore           # 亚洲节点，国内访问快；也可改成 tokyo / frankfurt
+    rootDir: server              # ⭐ 关键！告诉 Render package.json 在 server/ 子目录
+    buildCommand: npm install --include=dev
+    startCommand: npm start
+    plan: free
+    healthCheckPath: /
+    envVars:
+      - key: PORT
+        value: 10000             # Render 实际会覆盖，但写上不会报错
+      - key: NODE_ENV
+        value: production
+      # SiliconFlow API Key：部署后在 Render Dashboard → Environment 里手动添加（不要硬编码到 git）
+      # - key: SILICONFLOW_API_KEY
+      #   sync: false             # sync:false 表示从 Dashboard 手动注入
+      # - key: EMBED_MODEL
+      #   value: BAAI/bge-m3
+
+# Render 自带免费静态站点：可以把 web/ 单独部署成 static service（可选）
+# 但我们 server 里已经 express.static("../web")，所以不需要

@@ -1,0 +1,25 @@
+{
+  "name": "companion-robot-elderly",
+  "version": "1.0.0",
+  "private": true,
+  "description": "陪伴型智能机器人（新手爸妈育儿方向）· W4 幻觉控制 + W5 长期记忆 + W6 流式对话 & 部署上线",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts",
+    "build": "tsc",
+    "rag:embed": "tsx scripts/embed.ts",
+    "typecheck": "tsc --noEmit",
+    "eval:w4": "tsx scripts/eval.ts",
+    "eval:w5": "tsx scripts/mem-eval.ts"
+  },
+  "dependencies": {
+    "express": "^5.0.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.10.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}
